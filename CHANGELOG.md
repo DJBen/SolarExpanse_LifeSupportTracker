@@ -5,6 +5,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.4.3] - 2026-07-25
+
+### Changed
+- Status dots are drawn larger again, and sit vertically centred against their label. The `●` glyph is no longer supplied by the game's own font, so TextMeshPro was substituting it from a fallback asset with smaller metrics and the dots rendered at roughly half their intended size.
+
 ## [1.4.2] - 2026-07-21
 
 ### Fixed

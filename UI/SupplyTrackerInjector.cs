@@ -349,6 +349,18 @@ namespace LifeSupportTracker.UI
             return (btn, img);
         }
 
+        // Every status dot in the mod goes through here. The ● glyph (U+25CF) is drawn
+        // by TMP at whatever size the font asset supplying it dictates — since the game
+        // font stopped carrying it, TMP falls back to an asset with smaller metrics and
+        // the dot renders about half its old size. Scale it back up; tune DotScale here.
+        // <size> scales the glyph about the text baseline, not about its own centre, so
+        // an enlarged dot rides high next to the label. <voffset> pushes it back down —
+        // roughly -(scale-1) x the glyph's centre height. Retune both together.
+        private  const  string DotScale   = "180%";
+        private  const  string DotVOffset = "-0.25em";
+        internal static string Dot(string hex)
+            => $"<color={hex}><voffset={DotVOffset}><size={DotScale}>●</size></voffset></color>";
+
         private static TextMeshProUGUI MakeButtonLabel(GameObject parent, TMP_FontAsset font)
         {
             GameObject labelGO = new GameObject("Label", typeof(RectTransform));
@@ -359,7 +371,7 @@ namespace LifeSupportTracker.UI
             lrt.sizeDelta = Vector2.zero;
             TextMeshProUGUI tmp = labelGO.AddComponent<TextMeshProUGUI>();
             if (font != null) tmp.font = font;
-            tmp.text          = "<color=#44BB44>●</color>  LIFE SUPPORT";
+            tmp.text          = $"{Dot("#44BB44")}  LIFE SUPPORT";
             tmp.fontSize      = 11f;
             tmp.alignment     = TextAlignmentOptions.Center;
             tmp.color         = Color.white;
@@ -467,8 +479,8 @@ namespace LifeSupportTracker.UI
                     _flashTimer = 0f;
                     _flashOn = !_flashOn;
                     FlashLabel.text = _flashOn
-                        ? "<color=#FF3333>●</color>  LIFE SUPPORT"
-                        : "<color=#1A0000>●</color>  LIFE SUPPORT";
+                        ? $"{SupplyTrackerInjector.Dot("#FF3333")}  LIFE SUPPORT"
+                        : $"{SupplyTrackerInjector.Dot("#1A0000")}  LIFE SUPPORT";
                 }
             }
 
@@ -1239,7 +1251,7 @@ namespace LifeSupportTracker.UI
             string dotColorHex = c.Days <= crit ? "#FF3333" : c.Days <= warn ? "#FF9900" : "#44BB44";
             string spriteName  = c.OI.ImagePlanetUI?.name ?? "";
             string icon        = spriteName.Length > 0 ? $"<sprite name={spriteName}> " : "";
-            cache.NameCol.text  = $"<color={dotColorHex}>●</color>  {icon}{c.OI.ObjectName}";
+            cache.NameCol.text  = $"{SupplyTrackerInjector.Dot(dotColorHex)}  {icon}{c.OI.ObjectName}";
             cache.NameCol.color = Color.white;
             cache.PopCol.text   = $"{c.Pop}";
             cache.PopCol.color  = new Color(0.85f, 0.85f, 0.85f);
@@ -1307,7 +1319,7 @@ namespace LifeSupportTracker.UI
             string destPart   = v.DestSpriteName.Length > 0
                 ? $"<sprite name={v.DestSpriteName}> {v.Destination}"
                 : v.Destination;
-            cache.NameCol.text  = $"<color={dotColorHex}>●</color>  {originPart} <color=#888888>→ {shipIcon} → {destPart}</color>";
+            cache.NameCol.text  = $"{SupplyTrackerInjector.Dot(dotColorHex)}  {originPart} <color=#888888>→ {shipIcon} → {destPart}</color>";
             cache.NameCol.color = Color.white;
             cache.PopCol.text   = $"{v.Crew}";
             cache.PopCol.color  = new Color(0.85f, 0.85f, 0.85f);
@@ -1460,7 +1472,7 @@ namespace LifeSupportTracker.UI
             string dotHex = severity == Severity.Critical ? "#FF3333"
                 : severity == Severity.Warning ? "#FF9900"
                 : "#44BB44";
-            IndicatorLabel.text = $"<color={dotHex}>●</color>  LIFE SUPPORT";
+            IndicatorLabel.text = $"{SupplyTrackerInjector.Dot(dotHex)}  LIFE SUPPORT";
             if (Mover != null) Mover.IsCritical = critical;
         }
 

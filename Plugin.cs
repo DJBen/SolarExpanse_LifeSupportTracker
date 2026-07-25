@@ -5,7 +5,7 @@ using LifeSupportTracker.UI;
 
 namespace LifeSupportTracker
 {
-    [BepInPlugin("com.mod.solarexpanse.lifesupporttracker", "LifeSupportTracker", "1.4.2")]
+    [BepInPlugin("com.mod.solarexpanse.lifesupporttracker", "LifeSupportTracker", "1.4.3")]
     public class Plugin : BaseUnityPlugin
     {
         internal static SupplyTrackerConfig TrackerConfig;
