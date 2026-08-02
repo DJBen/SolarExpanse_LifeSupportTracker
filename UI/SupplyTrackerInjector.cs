@@ -951,11 +951,28 @@ namespace LifeSupportTracker.UI
                 }
 
                 var colonies = new List<ColonyData>();
+                // Several ObjectInfos can resolve to the SAME colony. GetObjectInfoData falls
+                // back to clickObjectInfo when an object carries no data of its own, so orbit
+                // markers and station sub-objects report their target's crew and supplies.
+                // Listing each of them produced a duplicate row per colony, labelled with the
+                // proxy's own name — a Jupiter station appearing a second time as "MARS SPACE
+                // STATION 2", with identical numbers, whose click opened the Jupiter station.
+                // Keep one row per distinct ObjectInfoData, preferring the ObjectInfo that
+                // actually owns it so label, numbers and click target refer to the same body.
+                // ObjectInfoData does not override Equals, so this dictionary compares by
+                // reference, which is the identity we want.
+                var slotByData = new Dictionary<ObjectInfoData, int>();
+                var slotOwnsData = new List<bool>();
                 foreach (ObjectInfo oi in allObjects)
                 {
                     if (oi.IsInGameDestroy) continue; // skip crashed/destroyed bodies — game keeps them in allObjectInfos with crew intact
                     ObjectInfoData data = oi.GetObjectInfoData(player);
                     if (data == null || data.CurrentCrew <= 0) continue;
+
+                    bool ownsData = OwnsObjectInfoData(oi, data);
+                    bool seen     = slotByData.TryGetValue(data, out int slot);
+                    // Already have this colony: only a real owner may displace a proxy.
+                    if (seen && (!ownsData || slotOwnsData[slot])) continue;
 
                     double supply  = data.CheckResources(supplyRD);
                     double perDay  = data.GetSupplyDemandPerDay();
@@ -971,7 +988,18 @@ namespace LifeSupportTracker.UI
                     var (pop, habCap) = data.GetPopulationHabitats();
                     double incomePerDay = ComputeColonistIncomePerDay(pop, habCap, oi);
 
-                    colonies.Add(new ColonyData { OI = oi, Days = days, Supply = supply, PerDay = perDay, ProdPerDay = prodPerDay, Pop = pop, IncomePerDay = incomePerDay });
+                    var colony = new ColonyData { OI = oi, Days = days, Supply = supply, PerDay = perDay, ProdPerDay = prodPerDay, Pop = pop, IncomePerDay = incomePerDay };
+                    if (seen)
+                    {
+                        colonies[slot]     = colony;
+                        slotOwnsData[slot] = ownsData;
+                    }
+                    else
+                    {
+                        slotByData[data] = colonies.Count;
+                        colonies.Add(colony);
+                        slotOwnsData.Add(ownsData);
+                    }
                 }
                 // Rank by urgency (fewest days left first). Infinite runways (net
                 // production ≥ consumption) all tie at PositiveInfinity and land at the
@@ -1435,6 +1463,18 @@ namespace LifeSupportTracker.UI
             if (rate < 0.01) return $"{rate:F3}{U}T/d{UE}";
             if (rate < 1)    return $"{rate:F2}{U}T/d{UE}";
             return $"{rate:F1}{U}T/d{UE}";
+        }
+
+        // True when this ObjectInfo holds the data itself rather than borrowing it from
+        // clickObjectInfo. The owner is the body the data actually describes, so it is the
+        // one whose name and icon belong on the row.
+        private static bool OwnsObjectInfoData(ObjectInfo oi, ObjectInfoData data)
+        {
+            List<ObjectInfoData> owned = oi.ObjectsInfoData;
+            if (owned == null) return false;
+            for (int i = 0; i < owned.Count; i++)
+                if (ReferenceEquals(owned[i], data)) return true;
+            return false;
         }
 
         private static string FormatDays(double days)
