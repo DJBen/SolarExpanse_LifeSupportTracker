@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [Unreleased]
 
 ### Fixed
-- Colonies no longer appear twice under two different names. `ObjectInfo.GetObjectInfoData` falls back to `clickObjectInfo` when an object holds no data of its own, so orbit markers and station sub-objects report the crew and supplies of the body they point at. Each of those was listed as its own colony, producing a second row with identical numbers under the proxy's name — a Jupiter space station showing up again as `MARS SPACE STATION 2`, whose row opened the Jupiter station when clicked. Rows are now deduplicated by the underlying `ObjectInfoData`, keeping the `ObjectInfo` that actually owns it.
+- Colonies no longer appear twice, or under the wrong body's name. `ObjectInfo.GetObjectInfoData` falls back to `clickObjectInfo` when an object holds no data of its own, so orbit markers and station sub-objects report the crew and supplies of the body they point at. Each of those was listed as its own colony, producing a second row with identical numbers under the proxy's name — a Jupiter space station showing up again as `MARS SPACE STATION 2`, whose row opened the Jupiter station when clicked. Rows are now deduplicated by the underlying `ObjectInfoData`, and each row is named after the body that owns that data, found by walking the same `clickObjectInfo` chain `GetObjectInfoData` follows.
 
 ## [1.4.3] - 2026-07-25
 

@@ -969,7 +969,10 @@ namespace LifeSupportTracker.UI
                     ObjectInfoData data = oi.GetObjectInfoData(player);
                     if (data == null || data.CurrentCrew <= 0) continue;
 
-                    bool ownsData = OwnsObjectInfoData(oi, data);
+                    // Report the body the data belongs to, not the proxy we reached it
+                    // through, so the name and icon match the numbers and the click target.
+                    ObjectInfo owner = ResolveDataOwner(oi, data);
+                    bool ownsData = OwnsObjectInfoData(owner, data);
                     bool seen     = slotByData.TryGetValue(data, out int slot);
                     // Already have this colony: only a real owner may displace a proxy.
                     if (seen && (!ownsData || slotOwnsData[slot])) continue;
@@ -988,7 +991,7 @@ namespace LifeSupportTracker.UI
                     var (pop, habCap) = data.GetPopulationHabitats();
                     double incomePerDay = ComputeColonistIncomePerDay(pop, habCap, oi);
 
-                    var colony = new ColonyData { OI = oi, Days = days, Supply = supply, PerDay = perDay, ProdPerDay = prodPerDay, Pop = pop, IncomePerDay = incomePerDay };
+                    var colony = new ColonyData { OI = owner, Days = days, Supply = supply, PerDay = perDay, ProdPerDay = prodPerDay, Pop = pop, IncomePerDay = incomePerDay };
                     if (seen)
                     {
                         colonies[slot]     = colony;
@@ -1463,6 +1466,23 @@ namespace LifeSupportTracker.UI
             if (rate < 0.01) return $"{rate:F3}{U}T/d{UE}";
             if (rate < 1)    return $"{rate:F2}{U}T/d{UE}";
             return $"{rate:F1}{U}T/d{UE}";
+        }
+
+        // Walk the same clickObjectInfo chain GetObjectInfoData follows, to the body that
+        // actually holds this data. Proxies (orbit markers, station sub-objects) carry their
+        // own name and icon while serving the target's numbers, so naming a row after the
+        // proxy showed a Jupiter station as "MARS SPACE STATION 2". Returns the starting
+        // object when no owner is reachable, so a colony is never dropped.
+        private static ObjectInfo ResolveDataOwner(ObjectInfo oi, ObjectInfoData data)
+        {
+            ObjectInfo current = oi;
+            // clickObjectInfo is authored data and could loop; cap the walk rather than hang.
+            for (int hops = 0; current != null && hops < 16; hops++)
+            {
+                if (OwnsObjectInfoData(current, data)) return current;
+                current = current.clickObjectInfo;
+            }
+            return oi;
         }
 
         // True when this ObjectInfo holds the data itself rather than borrowing it from
